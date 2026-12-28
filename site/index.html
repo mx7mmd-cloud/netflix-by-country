@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Netflix by country</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5c73'/%3E%3Cg fill='%23fff'%3E%3Crect x='6' y='8' width='5' height='16'/%3E%3Crect x='13.5' y='8' width='5' height='16' opacity='.4'/%3E%3Crect x='21' y='8' width='5' height='16'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Semi+Condensed:wght@600;700&family=Sofia+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#edf2f5,#0f1a21);--panel:light-dark(#fff,#17252e);--ink:light-dark(#12222c,#e6eef2);
+--soft:light-dark(#50636f,#9db0bb);--line:light-dark(#d0dbe1,#2a3c47);--on:light-dark(#0b5c73,#7cc9de);
+--on-ink:light-dark(#fff,#0b1a21);--add:light-dark(#1f6b3a,#86d3a0);--gone:light-dark(#96420f,#f0ab7c)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "Sofia Sans",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+h1,.code,button.c b{font-family:"Sofia Sans Semi Condensed","Arial Narrow",system-ui,sans-serif}
+h1{font-size:32px;line-height:1.1;margin:28px 0 4px;letter-spacing:-.01em}
+p{margin:0}.soft{color:var(--soft)}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:6px;height:42px;padding:0 10px;min-width:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.bar{position:sticky;top:0;background:var(--bg);padding:14px 0 10px;z-index:2;border-bottom:1px solid var(--line);margin-top:10px}
+#q{width:100%;height:50px;font-size:18px;padding:0 14px}
+#places{display:grid;grid-template-columns:repeat(var(--n,6),1fr);gap:6px;margin-top:10px}
+button.c{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;text-align:left;line-height:1.2;min-height:44px}
+button.c b{display:block;font-size:17px;font-weight:700}
+button.c span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+button.c[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--on-ink)}
+button.c[aria-pressed=true] span{color:inherit}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.filters select{flex:1 1 130px}.filters input{flex:0 1 116px;width:116px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 0;color:var(--soft)}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--on);font-weight:600}
+#status{padding:12px 0;display:flex;justify-content:space-between;gap:12px;min-height:48px}
+#clear{background:none;border:0;padding:0;color:var(--on);text-decoration:underline;white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+li img,li .noimg{width:46px;height:69px;border-radius:4px;background:var(--line);object-fit:cover;display:block}
+li a{color:inherit;font-weight:600;font-size:17px;text-decoration:none;overflow-wrap:anywhere}
+li a:hover{text-decoration:underline}
+.meta{font-size:15px;color:var(--soft)}
+.strip{display:grid;grid-template-columns:repeat(6,34px);gap:4px}
+.code{height:28px;border-radius:4px;display:grid;place-items:center;font-weight:700;font-size:15px;border:1px solid var(--line);color:transparent}
+.code.y{background:var(--on);border-color:var(--on);color:var(--on-ink)}
+.added .code.y{background:var(--add);border-color:var(--add)}
+.removed .code.y{background:var(--gone);border-color:var(--gone)}
+footer{margin:32px 0;padding-top:16px;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
+footer p{max-width:68ch}footer a{color:inherit}
+[hidden]{display:none!important}
+@media(max-width:680px){
+h1{font-size:27px;margin-top:20px}
+#places{grid-template-columns:repeat(3,1fr)}
+.bar{position:static}
+li{grid-template-columns:46px minmax(0,1fr);align-items:start}
+.strip{grid-column:2;margin-top:-6px}
+.filters select{flex-basis:40%}.filters input{flex:1 1 40%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Netflix by country</h1><p class="soft" id="when">Loading the list…</p></header>
+<main id="app" hidden>
+<div class="bar">
+<input id="q" type="search" placeholder="Search a film or show" aria-label="Search a film or show" autocomplete="off">
+<div id="places" role="group" aria-label="Only show titles available in"></div>
+</div>
+<div class="filters">
+<select id="kind" aria-label="Type"><option value="">Films and TV</option><option value="0">Films</option><option value="1">TV shows</option></select>
+<select id="genre" aria-label="Genre"><option value="">Any genre</option></select>
+<select id="lang" aria-label="Original language"><option value="">Any language</option></select>
+<input id="from" type="number" inputmode="numeric" placeholder="From year" aria-label="From year">
+<input id="to" type="number" inputmode="numeric" placeholder="To year" aria-label="To year">
+<select id="sort" aria-label="Sort by"><option value="pop">Most popular</option><option value="az">A to Z</option><option value="new">Newest first</option><option value="rate">Highest rated</option></select>
+</div>
+<div class="tabs" role="group" aria-label="View" id="tabs">
+<button data-v="all" aria-pressed="true">All titles</button><button data-v="added" aria-pressed="false">Added</button><button data-v="removed" aria-pressed="false">Removed</button>
+</div>
+<div id="status"><span id="count" role="status"></span><button id="clear" hidden>Clear filters</button></div>
+<ul id="list"></ul><div id="more"></div>
+</main>
+<footer><p>This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability is from <a href="https://www.justwatch.com">JustWatch</a>, so a few titles may be missing or out of date. Not affiliated with Netflix.</p></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id),PAGE=60;
+const ID=0,KIND=1,TITLE=2,ORIGINAL=3,YEAR=4,GENRES=5,LANG=6,RATING=7,POSTER=8,MASK=9;
+let D,views,view='all',need=0,shown=[],at=0;
+const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const names=new Intl.DisplayNames('en',{type:'language'});
+const lang=c=>{if(c==='cn')return'Cantonese';if(!c||c==='xx')return'No language';try{return names.of(c)}catch{return c}};
+const day=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+const num=n=>n.toLocaleString('en');
+
+function row(r){
+  const li=el('li');
+  if(r[POSTER]){const i=el('img');i.loading='lazy';i.alt='';i.width=46;i.height=69;i.src='https://image.tmdb.org/t/p/w92'+r[POSTER];li.append(i)}
+  else li.append(el('div','noimg'));
+  const b=el('div'),a=el('a','',r[TITLE]);
+  a.href='https://www.netflix.com/search?q='+encodeURIComponent(r[TITLE]);a.target='_blank';a.rel='noopener';
+  b.append(a);
+  if(r[ORIGINAL])b.append(el('div','meta',r[ORIGINAL]));
+  b.append(el('div','meta',[r[KIND]?'TV show':'Film',r[YEAR]||null,lang(r[LANG]),r[RATING]?'★ '+r[RATING].toFixed(1):null].filter(Boolean).join(' · ')));
+  b.append(el('div','meta',r[GENRES].map(g=>D.genres[g]).filter(Boolean).join(', ')));
+  const s=el('div','strip');s.setAttribute('role','img');
+  s.setAttribute('aria-label',({all:'Available in ',added:'Added in ',removed:'Removed in '})[view]+D.countries.filter((c,i)=>r[MASK]>>i&1).map(c=>c.name).join(', '));
+  D.countries.forEach((c,i)=>{const y=r[MASK]>>i&1,k=el('span','code'+(y?' y':''),c.code==='GB'?'UK':c.code);if(y)k.title=c.name;s.append(k)});
+  li.append(b,s);return li}
+function more(){if(at>=shown.length)return;const f=document.createDocumentFragment();shown.slice(at,at+PAGE).forEach(r=>f.append(row(r)));at+=PAGE;$('list').append(f)}
+function draw(){
+  const words=fold($('q').value).split(/\s+/).filter(Boolean),kind=$('kind').value,genre=+$('genre').value,lg=$('lang').value;
+  const year=id=>/^\d{4}$/.test($(id).value)?+$(id).value:0,from=year('from'),to=year('to');
+  shown=views[view].filter(r=>(r[MASK]&need)===need&&(kind===''||r[KIND]===+kind)&&(!genre||r[GENRES].includes(genre))&&(!lg||r[LANG]===lg)
+    &&(!from||r[YEAR]>=from)&&(!to||(r[YEAR]&&r[YEAR]<=to))&&words.every(w=>r.key.includes(w)));
+  const by={az:(a,b)=>a[TITLE].localeCompare(b[TITLE]),new:(a,b)=>b[YEAR]-a[YEAR],rate:(a,b)=>b[RATING]-a[RATING]}[$('sort').value];
+  if(by)shown.sort(by);
+  const filtered=words.length||kind||genre||lg||$('from').value||$('to').value||need;
+  $('clear').hidden=!filtered;
+  const since=D.previous?' since '+day(D.previous):'';
+  $('count').textContent=view!=='all'&&!D.previous?'Changes will show here after the next weekly update.'
+    :!shown.length?(filtered?'Nothing matches. Try fewer filters or a shorter search.':'No titles '+view+since+'.')
+    :num(shown.length)+(shown.length===1?' title':' titles')+(view==='all'?'':' '+view+since);
+  $('list').className=view;$('list').replaceChildren();at=0;more()}
+function start(){
+  const all=D.titles,find=new Map(all.map(r=>[r[KIND]+':'+r[ID],r]));
+  views={all,added:D.added.map(([id,k,m])=>{const r=[...find.get(k+':'+id)];r[MASK]=m;return r}),removed:D.removed};
+  Object.values(views).flat().forEach(r=>r.key=fold(r[TITLE]+' '+r[ORIGINAL]));
+  $('when').textContent=`${num(all.length)} films and shows. Updated ${day(D.updated)}, and every Saturday morning.`;
+  D.countries.forEach((c,i)=>{const b=el('button','c');b.setAttribute('aria-pressed','false');
+    b.append(el('b','',c.name),el('span','',num(all.filter(r=>r[MASK]>>i&1).length)));
+    b.onclick=()=>{need^=1<<i;b.setAttribute('aria-pressed',!!(need>>i&1));draw()};$('places').append(b)});
+  document.body.style.setProperty('--n',Math.min(D.countries.length,8));
+  const tally=new Map();all.forEach(r=>tally.set(r[LANG],(tally.get(r[LANG])||0)+1));
+  [...tally].sort((a,b)=>b[1]-a[1]).forEach(([c])=>$('lang').add(new Option(lang(c),c)));
+  const used=new Set(all.flatMap(r=>r[GENRES]));
+  Object.entries(D.genres).filter(([g])=>used.has(+g)).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([g,n])=>$('genre').add(new Option(n,g)));
+  let t;for(const id of['q','from','to'])$(id).oninput=()=>{clearTimeout(t);t=setTimeout(draw,120)};
+  for(const id of['kind','genre','lang','sort'])$(id).onchange=draw;
+  $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);draw()};
+  $('clear').onclick=()=>{for(const id of['q','from','to','kind','genre','lang'])$(id).value='';need=0;for(const b of $('places').children)b.setAttribute('aria-pressed','false');draw()};
+  new IntersectionObserver(e=>e[0].isIntersecting&&more(),{rootMargin:'900px'}).observe($('more'));
+  $('app').hidden=false;draw()}
+fetch('catalog.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;start()})
+  .catch(()=>{$('when').textContent='The list could not be loaded. Refresh the page, or run the update if this is a new setup.'});
+</script>
+</body>
+</html>
